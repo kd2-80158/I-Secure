@@ -16,7 +16,16 @@ const types = [
   "array",
   "null",
 ];
-const allowed = ["type", "required", "min", "max", "enum", "nullable"];
+const allowed = [
+  "type",
+  "required",
+  "min",
+  "max",
+  "enum",
+  "nullable",
+  "equals",
+  "contains",
+];
 export function rulesFrom(text) {
   const rules = JSON.parse(text);
   if (kind(rules) !== "object") throw Error("Use a JSON object for the rules.");
@@ -61,6 +70,15 @@ export function rulesFrom(text) {
               !["string", "number", "integer", "array"].includes(r.type)),
         ) ||
         r.min > r.max ||
+        (own(r, "contains") &&
+          (r.type !== "string" ||
+            typeof r.contains !== "string" ||
+            !r.contains.length)) ||
+        (own(r, "equals") &&
+          (r.equals === undefined ||
+            (r.type === "integer"
+              ? !Number.isInteger(r.equals)
+              : kind(r.equals) !== r.type))) ||
         (own(r, "enum") && (!Array.isArray(r.enum) || !r.enum.length))
       )
         throw Error("Invalid field rule for " + name);
@@ -75,6 +93,10 @@ function issue(v, r) {
   if (r.type === "integer" ? !Number.isInteger(v) : kind(v) !== r.type)
     return "Expected " + r.type + ", received " + kind(v);
   if (r.enum && !r.enum.includes(v)) return "Outside allowed values";
+  if (own(r, "equals") && JSON.stringify(v) !== JSON.stringify(r.equals))
+    return "Value differs";
+  if (own(r, "contains") && !v.includes(r.contains))
+    return "Required text absent";
   const n = typeof v === "number" ? v : v?.length;
   if (n < r.min) return "Below minimum " + r.min;
   if (n > r.max) return "Above maximum " + r.max;

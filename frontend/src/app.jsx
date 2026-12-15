@@ -76,6 +76,7 @@ function App() {
       <nav>
         {[
           ["grid", "Dashboard", 5],
+          ["pulse", "Test lab", 6],
           ["code", "Request", -1],
           ["target", "Validation", 4],
           ["list", "QA playbooks", 0],

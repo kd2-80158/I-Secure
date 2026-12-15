@@ -175,3 +175,33 @@ test("invalid imports report format problems and multiline headers are checked",
   });
   assert.ok(inspect(row).checks.some((x) => x.detail === "Repeated header"));
 });
+
+test("exact and substring contract assertions", () => {
+  const example = curlEntry(
+    "curl https://example.invalid/data -H 'Content-Type: application/json' -d '{\"state\":\"ready\"}'",
+  );
+  const rules = rulesFrom(
+    JSON.stringify({
+      request: {
+        "$.state": { type: "string", equals: "ready", contains: "ead" },
+      },
+    }),
+  );
+  assert.ok(
+    inspect(example, rules).checks.some(
+      (x) => x.path === "$.state" && x.result === "Pass",
+    ),
+  );
+  assert.ok(
+    inspect(example, {
+      request: { "$.state": { type: "string", equals: "closed" } },
+    }).checks.some((x) => x.path === "$.state" && x.result === "Fail"),
+  );
+  assert.throws(() =>
+    rulesFrom(
+      JSON.stringify({
+        request: { "$.state": { type: "number", contains: "x" } },
+      }),
+    ),
+  );
+});

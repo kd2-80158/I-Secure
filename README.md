@@ -101,3 +101,15 @@ The browser applies enabled nonempty values to imported URLs, query parameters, 
 Replace environment to reapply the original templates. Clear environment to remove the active mapping and restore placeholders. Previously recorded runs and captured responses can retain data in memory. Reload the tab to discard all session data.
 
 Use Edit environment to search, rename, add, disable or remove variables. New environment creates one from scratch. Choose Apply changes to recheck imported requests in this tab. Download JSON saves a separate Postman-compatible copy of the current edits, including disabled values in plain text. Excluded entries are omitted. Keep that file private.
+
+## Product direction and current test lab
+
+I Secure evaluates API quality across functional behavior, performance, security posture and conformance to an API description. Open **Test lab** after importing a Postman collection and optionally a local environment. Functional runs execute selected examples sequentially and compare actual responses to the rules saved in Validation, including status, headers, JSON field types, required fields, bounds and latency. The browser sends at most 20 selected GET or POST examples per run, with a one second pause. A POST may change data. Review destinations and payloads before pressing Run.
+
+Performance repeats one GET up to five times, sequentially, with a one second pause and reports median and p95 of received responses. This is a response time sampling tool. It does not generate concurrency or serve as a capacity test. Browser CORS controls which external responses can be read. No credentials or custom authorization headers are sent by this runner.
+
+Security reviews captured responses or an imported HAR file locally for content type, cache policy, content sniffing, CORS configuration, cookie attributes and visible server traces. This is a passive review of evidence, not a proxy or vulnerability scan. The HAR importer keeps the request method, URL path, status, duration and review results in memory. It excludes query values, request headers and body from the imported summary. Avoid exporting sensitive test data.
+
+Standards accepts OpenAPI 3.x JSON and compares request method and path, required query parameters and saved response status. It flags missing operation IDs and response descriptions. This is a focused subset of OpenAPI conformance and does not yet validate the full schema dialect or references.
+
+The longer-term design includes a server-side runner for concurrent load tests, richer assertion authoring, test data and sequencing, OpenAPI schema validation, authenticated sessions under explicit user control, and an intercepting security review workflow. Those capabilities are not present in this release.

@@ -1644,3 +1644,354 @@ button:disabled {
     display: none;
   }
 }
+.lab h2 {
+  margin: 0;
+  font-size: 20px;
+}
+.lab h3 {
+  margin: 0;
+}
+.lab p {
+  color: var(--sub);
+  line-height: 1.5;
+}
+.labControls {
+  display: flex;
+  align-items: end;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin: 14px 0;
+}
+.labControls label {
+  display: grid;
+  gap: 6px;
+}
+.labControls input {
+  width: 110px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+}
+.labControls button {
+  padding: 9px 13px;
+  border-radius: 7px;
+}
+.labList {
+  max-height: 300px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.labList label {
+  display: flex;
+  align-items: start;
+  gap: 9px;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+}
+.labList small {
+  display: block;
+  color: var(--sub);
+  overflow-wrap: anywhere;
+}
+.labList input {
+  margin-top: 3px;
+}
+.lab .metrics {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
+}
+.lab .metrics div {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.lab .metrics strong {
+  display: block;
+  font-size: 20px;
+  margin-top: 5px;
+}
+.labResult {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.labResult summary {
+  cursor: pointer;
+}
+.labResult .checkLine {
+  grid-template-columns: 80px minmax(100px, 1fr) 2fr;
+}
+.labResult .checkLine span {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 650px) {
+  .lab .metrics {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+/* I Secure visual system */
+body {
+  background: #fff;
+  color: #18202b;
+  --violet: #2469c9;
+  --line: #e7eaf0;
+  --sub: #697482;
+  font-size: 14px;
+  letter-spacing: -0.01em;
+}
+header {
+  height: 70px;
+  background: #fff;
+  border-bottom: 1px solid #e9ebef;
+}
+.brand {
+  color: #18202b;
+  font-size: 21px;
+  font-weight: 680;
+  letter-spacing: -0.045em;
+}
+.brand span {
+  background: #171c26;
+  color: #fff;
+  border-radius: 10px;
+  box-shadow: none;
+}
+nav {
+  top: 70px;
+  background: #fff;
+  border-right: 1px solid #e9ebef;
+}
+nav button {
+  color: #7d8795;
+}
+nav button:hover,
+nav .active,
+.engineBadge {
+  background: #edf4fd;
+  color: #2469c9;
+}
+main,
+.bench {
+  background: #fff;
+}
+.bench {
+  max-width: 1450px;
+  padding-top: 32px;
+}
+.bench h1 {
+  font-size: 29px;
+  font-weight: 690;
+  letter-spacing: -0.055em;
+}
+h1,
+h2,
+h3 {
+  letter-spacing: -0.035em;
+}
+article,
+.target {
+  border: 1px solid #e7eaf0;
+  border-radius: 14px;
+  box-shadow: 0 3px 18px #1b2a4307;
+  background: #fff;
+}
+.bench article {
+  padding: 24px;
+}
+button.primary,
+aside button.primary:not(.link) {
+  background: #1b2635;
+  border-color: #1b2635;
+  color: white;
+  box-shadow: none;
+}
+button.primary:hover,
+aside button.primary:not(.link):hover {
+  background: #303c4d;
+  color: white;
+}
+input:not([type="checkbox"]),
+select,
+textarea {
+  background: white;
+  border: 1px solid #d9dfe8;
+  border-radius: 9px;
+}
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+button:focus-visible,
+summary:focus-visible {
+  outline: 2px solid #4c87d0;
+  outline-offset: 2px;
+}
+.workspaceTabs,
+.tabrow {
+  gap: 23px;
+  border-color: #e9ebef;
+}
+.workspaceTabs button,
+.tabrow button {
+  font-size: 13px;
+  font-weight: 560;
+  color: #626f7c;
+  letter-spacing: 0.005em;
+}
+.workspaceTabs button[aria-pressed="true"],
+.tabrow button[aria-pressed="true"] {
+  color: #1b2635;
+  border-bottom-color: #1b2635;
+}
+.reviewBox .overview {
+  background: #fff;
+  color: #18202b;
+  border: 1px solid #e7eaf0;
+  padding: 23px;
+  box-shadow: 0 3px 18px #1b2a4307;
+}
+.overview .row b,
+.overview button {
+  color: #18202b;
+}
+.stats button {
+  background: #f6f8fa;
+  color: #334051;
+  border: 1px solid #ebedf1;
+}
+.stats button[aria-pressed="true"] {
+  background: #eaf3fd;
+  outline: 1px solid #7db0e7;
+}
+.stats button:first-child strong {
+  color: #b7354a;
+}
+.stats button:last-child strong {
+  color: #178267;
+}
+.coverage {
+  background: #e8edf2;
+}
+.coverage span {
+  background: #3073bf;
+}
+.introQA {
+  background: #fff;
+  border: 1px solid #e7eaf0;
+}
+.introQA b {
+  font-size: 21px;
+  letter-spacing: -0.04em;
+}
+.tilesQA strong {
+  font-size: 28px;
+  letter-spacing: -0.05em;
+}
+.audit .importer,
+.shell {
+  background: #f8f9fb;
+}
+.envPicker,
+.actionsQA button,
+.nothing button,
+.studio button,
+.bench article > button:not(.historyLine) {
+  background: #f5f8fc;
+  color: #225ba1;
+  border-color: #dce5f0;
+}
+.envHead {
+  background: #f7f8fa;
+  color: #465260;
+}
+.envEditor {
+  background: white;
+  color: #18202b;
+  box-shadow: 0 22px 80px #25394d25;
+}
+.envEditor::backdrop {
+  background: #17212c69;
+}
+.lab h2 {
+  font-size: 23px;
+  letter-spacing: -0.04em;
+}
+.lab .metrics strong {
+  letter-spacing: -0.035em;
+}
+.standards {
+  margin: 18px 0;
+}
+.standards .checkLine {
+  grid-template-columns: 100px minmax(100px, 1fr) 2fr;
+}
+@media (max-width: 750px) {
+  .bench {
+    padding: 18px 14px;
+  }
+  .bench article {
+    padding: 17px;
+  }
+}
+.pillarsQA {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin: 16px 0;
+}
+.pillarsQA button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  min-height: 156px;
+  gap: 8px;
+  padding: 19px;
+  border: 1px solid #e7eaf0;
+  border-radius: 14px;
+  background: white;
+  box-shadow: 0 3px 18px #1b2a4307;
+}
+.pillarsQA button:hover {
+  border-color: #8eb8e4;
+  background: #fcfdff;
+}
+.pillarsQA small {
+  font-size: 10px;
+  letter-spacing: 0.13em;
+  font-weight: 670;
+  color: #788796;
+}
+.pillarsQA strong {
+  font-size: 19px;
+  letter-spacing: -0.04em;
+  color: #18202b;
+}
+.pillarsQA span {
+  max-width: 210px;
+  color: #677586;
+  line-height: 1.45;
+  font-size: 12px;
+}
+.pillarsQA em {
+  position: absolute;
+  top: 18px;
+  right: 19px;
+  font-style: normal;
+  font-size: 17px;
+  color: #758598;
+}
+@media (max-width: 1050px) {
+  .pillarsQA {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 540px) {
+  .pillarsQA {
+    grid-template-columns: 1fr;
+  }
+  .pillarsQA button {
+    min-height: 120px;
+  }
+}

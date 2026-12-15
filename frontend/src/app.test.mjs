@@ -108,7 +108,7 @@ for (const local of [true, false])
         await tick();
       };
       await tick();
-      assert.match(d.body.textContent, /API quality overview/);
+      assert.match(d.body.textContent, /I Secure · API quality/);
       await click("Load sample data");
       assert.match(d.querySelector(".problemQA").textContent, /quantity/);
       assert.equal(d.querySelector(".tilesQA strong").textContent, "3");

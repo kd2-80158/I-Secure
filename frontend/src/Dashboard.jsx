@@ -53,11 +53,11 @@ export default function Dashboard({
     <div className="homeQA">
       <article className="row introQA">
         <div>
-          <b>API quality overview</b>
+          <b>I Secure · API quality</b>
           <p>
             {entries.length
-              ? "Contract checks update when you edit rules or attach responses."
-              : "Import saved examples to review contracts, or try three sample orders locally."}
+              ? "Evaluate functional behavior, response times, security posture and API descriptions in one workspace."
+              : "Import a collection to run assertions, measure response times and review captured traffic."}
           </p>
         </div>
         <div className="grow" />
@@ -71,6 +71,29 @@ export default function Dashboard({
           {entries.length ? "Review collection" : "Import collection.json"}
         </button>
       </article>
+      <div className="pillarsQA">
+        {[
+          [
+            "01",
+            "Functional",
+            "Execute selected requests and compare response rules.",
+          ],
+          [
+            "02",
+            "Performance",
+            "Measure repeated GET response times and latency budgets.",
+          ],
+          ["03", "Security", "Review captured headers and error details."],
+          ["04", "Standards", "Compare requests with an OpenAPI description."],
+        ].map(([number, title, detail]) => (
+          <button key={title} onClick={() => go(6)}>
+            <small>{number} / TEST LAB</small>
+            <strong>{title}</strong>
+            <span>{detail}</span>
+            <em aria-hidden="true">↗</em>
+          </button>
+        ))}
+      </div>
       <div className="tilesQA">
         {[
           ["Examples", entries.length, "layers", 4],

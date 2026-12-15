@@ -306,8 +306,8 @@ export function Validation({
               <p>
                 Use true for a required header or a string for its exact value.
                 Field paths start at $. Rules support type, required, nullable,
-                min, max and enum. Bounds apply to numbers or lengths. Query
-                values are strings.
+                min, max, enum, equals and contains. Bounds apply to numbers or
+                lengths. Query values are strings.
               </p>
               <pre>
                 {fmt({

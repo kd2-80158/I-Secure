@@ -1,3 +1,4 @@
+import TestLab from "./TestLab";
 import EnvironmentEditor from "./EnvironmentEditor";
 import { readEnvironment, resolveRequests } from "./environment.mjs";
 import Dashboard from "./Dashboard";
@@ -343,6 +344,9 @@ export default function Workbench({ tab, switchTo, icon: I }) {
         </span>
       </div>
       <div className="workspaceTabs">
+        <button aria-pressed={tab === 6} onClick={() => switchTo(6)}>
+          Test lab
+        </button>
         <button aria-pressed={tab === 5} onClick={() => switchTo(5)}>
           Dashboard
         </button>
@@ -427,7 +431,9 @@ export default function Workbench({ tab, switchTo, icon: I }) {
           {envError && <p role="alert">{envError}</p>}
         </div>
       )}
-      {tab === 5 ? (
+      {tab === 6 ? (
+        <TestLab entries={entries} goValidation={() => switchTo(4)} />
+      ) : tab === 5 ? (
         <Dashboard
           entries={entries}
           history={history}
