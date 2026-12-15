@@ -20,3 +20,4 @@ test-output/
 conversations*.json
 dashboard-results*.json
 *.postman_environment.json
+*.postman_environment*.json

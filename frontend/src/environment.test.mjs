@@ -115,3 +115,67 @@ test("browser imports collection first, replaces and clears environment offline"
   assert.equal(calls, 0);
   dom.window.close();
 });
+test("edit, disable, remove, cancel, apply and export an environment without sending requests", async () => {
+  const dom = new JSDOM(readFileSync("I-Secure.html", "utf8"), {
+    runScripts: "dangerously",
+    url: "https://example.invalid/",
+  });
+  const w = dom.window,
+    d = w.document,
+    tick = () => new Promise((r) => setTimeout(r, 55));
+  let file,
+    calls = 0;
+  w.fetch = () => {
+    calls++;
+  };
+  w.Blob = Blob;
+  w.URL.createObjectURL = (b) => {
+    file = b;
+    return "blob:sample";
+  };
+  w.HTMLAnchorElement.prototype.click = () => {};
+  const click = async (label) => {
+    const el = [...d.querySelectorAll("button")].find(
+      (b) =>
+        b.textContent.trim() === label ||
+        b.getAttribute("aria-label") === label,
+    );
+    assert.ok(el, label);
+    el.click();
+    await tick();
+  };
+  const set = async (label, value) => {
+    const el = d.querySelector('[aria-label="' + label + '"]');
+    assert.ok(el, label);
+    Object.getOwnPropertyDescriptor(
+      w.HTMLInputElement.prototype,
+      "value",
+    ).set.call(el, value);
+    el.dispatchEvent(new w.Event("input", { bubbles: true }));
+    await tick();
+  };
+  await tick();
+  await click("New environment");
+  await set("Variable 1", "region");
+  await set("Value for region", "IN");
+  await click("Apply changes");
+  await click("Edit environment");
+  await set("Value for region", "UK");
+  await click("Cancel");
+  await click("Edit environment");
+  assert.equal(d.querySelector('[aria-label="Value for region"]').value, "IN");
+  await click("+ Add variable");
+  await set("Variable 1", "newKey");
+  await click("Remove newKey");
+  await d.querySelector('[aria-label="Enable region"]').click();
+  await tick();
+  await click("Download JSON");
+  const exported = JSON.parse(await file.text());
+  assert.equal(exported.values.length, 1);
+  assert.equal(exported.values[0].enabled, false);
+  assert.equal(readEnvironment(exported).values.size, 0);
+  await click("Apply changes");
+  assert.match(d.body.textContent, /0 of 1 available/);
+  assert.equal(calls, 0);
+  dom.window.close();
+});

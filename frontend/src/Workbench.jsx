@@ -1,3 +1,4 @@
+import EnvironmentEditor from "./EnvironmentEditor";
 import { readEnvironment, resolveRequests } from "./environment.mjs";
 import Dashboard from "./Dashboard";
 import { Validation } from "./Validation";
@@ -47,6 +48,7 @@ export default function Workbench({ tab, switchTo, icon: I }) {
   const [env, setEnv] = useState(null),
     [envError, setEnvError] = useState(""),
     [reading, read] = useState(false);
+  const [editingEnv, editEnv] = useState(false);
   const envDraft = useRef(false);
   function changeEnvironment(next) {
     const rows = resolveRequests(entries, next);
@@ -373,6 +375,13 @@ export default function Workbench({ tab, switchTo, icon: I }) {
               </span>
             )}
             <div className="grow" />
+            <button
+              className="link"
+              disabled={busy || reading}
+              onClick={() => editEnv(true)}
+            >
+              {env ? "Edit environment" : "New environment"}
+            </button>
             <label className="envPicker">
               {env ? "Replace environment" : "Upload environment"}
               <input
@@ -403,6 +412,17 @@ export default function Workbench({ tab, switchTo, icon: I }) {
               <summary>{unresolvedNames.length} unresolved variables</summary>
               {unresolvedNames.map((k) => "{{" + k + "}}").join(", ")}
             </details>
+          )}
+          {editingEnv && (
+            <EnvironmentEditor
+              env={env}
+              missing={unresolvedNames}
+              cancel={() => editEnv(false)}
+              apply={(next) => {
+                changeEnvironment(next);
+                editEnv(false);
+              }}
+            />
           )}
           {envError && <p role="alert">{envError}</p>}
         </div>

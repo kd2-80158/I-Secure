@@ -1,6 +1,13 @@
 const template = Symbol("original request");
 const sensitive =
   /token|secret|password|passwd|passphrase|api[-_ ]?key|authorization|credential|cookie|signature|private[-_ ]?key|access[-_ ]?key|session[-_ ]?id|^key$|^auth$|^otp$/i;
+export function restricted(row) {
+  return (
+    /secret|sensitive/i.test(row.type) ||
+    sensitive.test(row.key.trim()) ||
+    /^(Bearer |Basic |-----BEGIN )/i.test(String(row.value).trim())
+  );
+}
 export function readEnvironment(doc) {
   if (
     !Array.isArray(doc?.values) ||
@@ -8,19 +15,28 @@ export function readEnvironment(doc) {
       doc._postman_variable_scope !== "environment")
   )
     throw Error("Choose a Postman environment JSON file with a values array.");
-  const values = new Map();
+  const values = new Map(),
+    rows = [];
   for (const row of doc.values) {
     if (!row || typeof row.key !== "string")
       throw Error("Each variable needs a text key.");
     const k = row.key.trim();
+    const blocked = restricted(row);
+    rows.push({
+      key: k,
+      value:
+        blocked || !["number", "boolean", "string"].includes(typeof row.value)
+          ? ""
+          : String(row.value),
+      enabled: row.enabled !== false && row.disabled !== true,
+      type: blocked ? "secret" : "default",
+    });
     if (!k || row.enabled === false || row.disabled === true) continue;
     if (
-      /secret|sensitive/i.test(row.type) ||
-      sensitive.test(k) ||
+      blocked ||
       row.value == null ||
       !["string", "number", "boolean"].includes(typeof row.value) ||
-      !String(row.value).trim() ||
-      /^(Bearer |Basic |-----BEGIN )/i.test(String(row.value).trim())
+      !String(row.value).trim()
     ) {
       values.delete(k);
       continue;
@@ -31,6 +47,7 @@ export function readEnvironment(doc) {
     name: String(doc.name || "Postman environment"),
     values,
     total: doc.values.length,
+    rows,
   };
 }
 export function resolveRequests(rows, env) {
