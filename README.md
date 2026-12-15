@@ -1,4 +1,4 @@
-# I Secure — API workbench
+# I Secure — API quality platform
 
 One Git repository contains both parts of I Secure. Run the commands below from the repository root.
 

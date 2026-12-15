@@ -337,7 +337,7 @@ export default function Workbench({ tab, switchTo, icon: I }) {
   return (
     <main className="bench">
       <div className="row title">
-        <h1>API workbench</h1>
+        <h1>API quality platform</h1>
         <div className="grow" />
         <span className="engineBadge">
           {localEngine ? "Local Java engine" : "Browser engine"}
