@@ -19,3 +19,4 @@ I-Secure.html
 test-output/
 conversations*.json
 dashboard-results*.json
+*.postman_environment.json

@@ -1,3 +1,4 @@
+import { resolveRequests } from "./environment.mjs";
 import React, { useState, useMemo } from "react";
 import { inspect, collection, curlEntry, rulesFrom } from "./contracts.mjs";
 import { Review, examples } from "./Review.jsx";
@@ -11,6 +12,7 @@ const label = {
 };
 const count = (rows, k) => rows.filter((x) => x.result === k).length;
 export function Validation({
+  environment,
   initialFilter,
   clearFocus,
   entries,
@@ -37,7 +39,7 @@ export function Validation({
   const [text, edit] = useState(null);
   const [capture, write] = useState("");
   function load(rows) {
-    replace(rows);
+    replace(resolveRequests(rows, environment));
     select(0);
     setRaw("");
     edit(null);
@@ -281,6 +283,24 @@ export function Validation({
               to check types and required fields. Each saved example has its own
               rules.
             </p>
+            {!!entry.used?.length && (
+              <details>
+                <summary>
+                  Preview resolved request ({entry.used.length} variables)
+                </summary>
+                <p>
+                  Review locally before sharing your screen. Custom headers are
+                  excluded from sends.
+                </p>
+                <pre>
+                  {entry.method} {entry.url}
+                  {"\n"}
+                  {entry.body?.mode === "raw"
+                    ? entry.body.raw
+                    : fmt(entry.body?.[entry.body?.mode])}
+                </pre>
+              </details>
+            )}
             <details>
               <summary>Edit contract</summary>
               <p>

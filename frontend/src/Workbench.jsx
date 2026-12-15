@@ -1,3 +1,4 @@
+import { readEnvironment, resolveRequests } from "./environment.mjs";
 import Dashboard from "./Dashboard";
 import { Validation } from "./Validation";
 import { curlEntry, inspect, toDraft } from "./contracts.mjs";
@@ -43,8 +44,47 @@ export default function Workbench({ tab, switchTo, icon: I }) {
     [index, select] = useState(0);
   const [focusCheck, focus] = useState(null);
   const [linked, link] = useState(null);
+  const [env, setEnv] = useState(null),
+    [envError, setEnvError] = useState(""),
+    [reading, read] = useState(false);
+  const envDraft = useRef(false);
+  function changeEnvironment(next) {
+    const rows = resolveRequests(entries, next);
+    if (envDraft.current) {
+      set(initial);
+      attach(null);
+      display(null);
+      fail("Environment changed. Reopen the example from Validation.");
+      envDraft.current = false;
+    }
+    setEnv(next);
+    replace(rows);
+    link(null);
+    setEnvError("");
+  }
+  async function importEnvironment(e) {
+    const file = e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    read(true);
+    try {
+      if (file.size > 2000000) throw Error("Select an environment under 2 MB.");
+      changeEnvironment(
+        readEnvironment(JSON.parse((await file.text()).replace(/^\uFEFF/, ""))),
+      );
+    } catch (err) {
+      setEnvError(
+        err instanceof SyntaxError ? "Invalid environment JSON." : err.message,
+      );
+    } finally {
+      read(false);
+    }
+  }
+  const unresolvedNames = [...new Set(entries.flatMap((x) => x.missing || []))];
+  const usedNames = new Set(entries.flatMap((x) => x.used || []));
   function openRequest(entry) {
     const draft = toDraft(entry);
+    envDraft.current = !!entry.used?.length;
     if (!types.includes(draft.mime))
       throw Error("This media type is only available for inspection.");
     set({
@@ -74,10 +114,16 @@ export default function Workbench({ tab, switchTo, icon: I }) {
   };
   function load() {
     try {
-      const imported = curlEntry(curl);
+      const [imported] = resolveRequests([curlEntry(curl)], env);
       replace([imported]);
       select(0);
       link(null);
+      if (curl.includes("{{")) {
+        openRequest(imported);
+        paste("");
+        return;
+      }
+      envDraft.current = false;
       const draft = {},
         t = parse(curl, draft);
       if (!["GET", "POST"].includes(t.method))
@@ -179,6 +225,8 @@ export default function Workbench({ tab, switchTo, icon: I }) {
       if (d.expected.trim()) JSON.parse(d.expected);
       if (!(d.sla > 0 && d.code >= 100 && d.code < 600))
         throw Error("Set a valid HTTP status and a positive latency budget.");
+      if (/\{\{[^{}]+\}\}/.test(d.url + " " + d.payload))
+        throw Error("Resolve variables before sending.");
       const url = new URL(d.url);
       if (
         (!(
@@ -313,6 +361,52 @@ export default function Workbench({ tab, switchTo, icon: I }) {
           </button>
         ))}
       </div>
+      {[5, 4, -1].includes(tab) && (
+        <div className="envBar">
+          <div className="row">
+            <I n="layers" />
+            <b>{env ? env.name : "Postman environment"}</b>
+            {env && (
+              <span>
+                {env.values.size} of {env.total} available · {usedNames.size}{" "}
+                matched
+              </span>
+            )}
+            <div className="grow" />
+            <label className="envPicker">
+              {env ? "Replace environment" : "Upload environment"}
+              <input
+                type="file"
+                aria-label="Postman environment JSON"
+                disabled={busy || reading}
+                accept=".json,application/json"
+                onChange={importEnvironment}
+              />
+            </label>
+            {env && (
+              <button
+                className="link"
+                disabled={busy || reading}
+                onClick={() => changeEnvironment(null)}
+              >
+                Clear environment
+              </button>
+            )}
+          </div>
+          <small>
+            Use a sanitized .postman_environment.json file. Values stay in this
+            tab until you send a request. Review the URL and body before
+            sending. Changing environments resets linked drafts.
+          </small>
+          {unresolvedNames.length > 0 && (
+            <details>
+              <summary>{unresolvedNames.length} unresolved variables</summary>
+              {unresolvedNames.map((k) => "{{" + k + "}}").join(", ")}
+            </details>
+          )}
+          {envError && <p role="alert">{envError}</p>}
+        </div>
+      )}
       {tab === 5 ? (
         <Dashboard
           entries={entries}
@@ -332,6 +426,7 @@ export default function Workbench({ tab, switchTo, icon: I }) {
         />
       ) : tab === 4 ? (
         <Validation
+          environment={env}
           initialFilter={focusCheck}
           clearFocus={focus}
           entries={entries}
@@ -395,7 +490,7 @@ export default function Workbench({ tab, switchTo, icon: I }) {
                   className="link"
                   onClick={() => {
                     try {
-                      replace([curlEntry(curl)]);
+                      replace(resolveRequests([curlEntry(curl)], env));
                       select(0);
                       link(null);
                       paste("");

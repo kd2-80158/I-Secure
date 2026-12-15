@@ -142,9 +142,10 @@ export function parse(raw, draft, inspection) {
       throw Error("Use one HTTP URL and supported cURL flags.");
     url = flag === "--url" ? take() : flag;
   }
-  if (!/^https?:\/\//i.test(url))
+  const templated = inspection && /\{\{[^{}]+\}\}/.test(url);
+  if (!templated && !/^https?:\/\//i.test(url))
     throw Error("Provide an absolute HTTP or HTTPS URL.");
-  const u = new URL(url);
+  const u = new URL(templated ? "https://example.invalid/" : url);
   if (u.username || u.password) auth = "Basic";
   method ||= get || !data.length ? "GET" : "POST";
   if (!/^(GET|HEAD|POST|PATCH|PUT|DELETE|OPTIONS)$/.test(method))
@@ -155,7 +156,9 @@ export function parse(raw, draft, inspection) {
       u.searchParams.append(k, v);
   if (inspection) {
     inspection.method = method;
-    inspection.url = u.href;
+    inspection.url = templated
+      ? url + (get && rawBody ? (url.includes("?") ? "&" : "?") + rawBody : "")
+      : u.href;
     if (!get && data.length) {
       inspection.body = form
         ? {

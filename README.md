@@ -91,3 +91,11 @@ Export summary saves a text report with totals and up to 20 issues per example. 
 The app opens on Dashboard. Load sample data for a local walkthrough or import a collection. Check distribution and the area table cover the current collection. The attention list shows the first five failed or review checks. Select an issue to open its example and filter, or open Validation for the full queue. The reports section links to collection and run exports. Print overview opens the browser print dialog where supported. Review field names before sharing. Run totals include only the last 15 attempts in this tab. Reloading clears all session data.
 
 The navigation and reporting workflow took inspiration from the public HEAVEN project overview (https://github.com/nishu2402/HEAVEN-Autonomous-Penetration-Testing). The dashboard uses I Secure's own local contract engine and React components.
+
+## Postman environments
+
+Choose Upload environment on Dashboard, Request or Validation. Select a sanitized Postman environment JSON (up to 2 MB) before or after importing a collection. Use Validation for templated cURL. Names are case-sensitive. For example, an enabled variable named baseUrl with value https://example.invalid resolves {{baseUrl}}/orders. Use quotes around string placeholders in JSON and leave numeric placeholders unquoted for numeric fields.
+
+The browser applies enabled nonempty values to imported URLs, query parameters, ordinary header values for local checks, raw bodies and text form fields. It skips secret-marked variables and common credential names. Filtering cannot identify every sensitive value. Remove secrets and personal data before importing. No environment file is uploaded to GitHub. Inspect Preview resolved request before opening the builder. Send request sends the displayed URL and body to the selected destination. Custom headers and credentials remain excluded. Saved responses are not rewritten.
+
+Replace environment to reapply the original templates. Clear environment to remove the active mapping and restore placeholders. Previously recorded runs and captured responses can retain data in memory. Reload the tab to discard all session data.
