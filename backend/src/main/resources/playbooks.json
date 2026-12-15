@@ -1,0 +1,170 @@
+[
+  [
+    "OCR",
+    "Check cancelled cheque extraction",
+    "Submit a synthetic cheque and compare account holder, account number, MICR and IFSC with the matching fixture.",
+    "Success is true and the four expected keys are present. Preserve leading zeroes.",
+    "Positive"
+  ],
+  [
+    "OCR",
+    "Match multiple files to expected records",
+    "Resolve each file name against the expected data set. Include one unmatched name.",
+    "Each file uses its own expected record. An unmatched file produces a clear fixture error.",
+    "Data provider"
+  ],
+  [
+    "OCR",
+    "Handle an empty upload",
+    "Select a zero-byte test file.",
+    "The client reports a file error before multipart submission.",
+    "Negative"
+  ],
+  [
+    "OCR",
+    "Validate unsupported document format",
+    "Choose a fixture outside the documented formats.",
+    "The documented validation response appears without an extraction result.",
+    "EP"
+  ],
+  [
+    "OCR",
+    "Compare masked document output",
+    "Compare synthetic input and returned masked copy.",
+    "Only the allowed digits remain visible and no unrelated content changes.",
+    "Regression"
+  ],
+  [
+    "OCR",
+    "Verify PCC expiry",
+    "Calculate issue date plus expiry days across a month boundary.",
+    "The expiry month and year match the calculated result. Raw and final states are checked independently.",
+    "BVA"
+  ],
+  [
+    "KYC",
+    "Preserve account type",
+    "Start an individual journey and proceed to the next page.",
+    "The account remains individual and corporate fields stay hidden.",
+    "Decision table"
+  ],
+  [
+    "KYC",
+    "Check income bands",
+    "Choose each supported income band and proceed.",
+    "The correct selection persists on the document screen.",
+    "EP"
+  ],
+  [
+    "KYC",
+    "Validate a missing required field",
+    "Compare the saved error fixture with the contract.",
+    "A clear error identifies the required field and success is false.",
+    "Negative"
+  ],
+  [
+    "KYC",
+    "Resume after interrupted upload",
+    "Interrupt connectivity and resume the incomplete step.",
+    "Completed fields persist and the upload can be retried once.",
+    "Recovery"
+  ],
+  [
+    "Face verification",
+    "Check video duration boundaries",
+    "Compare duration values at minimum, maximum and adjacent limits.",
+    "Values within bounds are accepted. Invalid durations receive a field error.",
+    "BVA"
+  ],
+  [
+    "Face verification",
+    "Combine matching flag and image",
+    "Review image present and absent with matching enabled and disabled.",
+    "An image is required only for combinations that specify matching.",
+    "Decision table"
+  ],
+  [
+    "Face verification",
+    "Recover after camera interruption",
+    "Return from background during capture and resume.",
+    "The preview resumes and the captured image is not blank.",
+    "Recovery"
+  ],
+  [
+    "Reverse penny drop",
+    "Track pending payment",
+    "Compare pending, complete and cancelled transaction fixtures.",
+    "Only a completed transaction marks the account verified.",
+    "State transition"
+  ],
+  [
+    "Bank verification",
+    "Preserve account identifiers",
+    "Compare a fixture with a leading zero and its response.",
+    "Identifiers remain strings. Bank details match the selected fixture.",
+    "Positive"
+  ],
+  [
+    "eSign",
+    "Verify stamp allocation",
+    "Review single and multi-document fixtures with and without a stamp.",
+    "Only allocated stamps are consumed. Split pages retain their original order.",
+    "Decision table"
+  ],
+  [
+    "eSign",
+    "Verify uploaded filenames",
+    "Select documents with spaces and round brackets.",
+    "The expected document is linked and the filename is displayed correctly.",
+    "Edge"
+  ],
+  [
+    "IPO",
+    "Map exchange-specific issue fields",
+    "Compare the two exchanges for lot size, bid dates, category and price.",
+    "The normalized issue has the correct trading lot and price without mixing exchanges.",
+    "EP"
+  ],
+  [
+    "IPO",
+    "Track bid creation and cancellation",
+    "Review a created bid and its corresponding cancellation.",
+    "The application number and bid ID remain distinct and the final status is cancelled.",
+    "State transition"
+  ],
+  [
+    "API contract",
+    "Check error envelopes",
+    "Compare sample errors with the documented message and success fields.",
+    "The error message is meaningful and the success flag is false.",
+    "Negative"
+  ],
+  [
+    "API contract",
+    "Validate response shape",
+    "Compare expected and actual nested arrays using the JSON checker.",
+    "Every missing key and type mismatch is reported with its JSON path.",
+    "Regression"
+  ],
+  [
+    "API contract",
+    "Review content type handling",
+    "Compare saved JSON, form and unsupported format outcomes.",
+    "Accepted formats match the contract and unsupported formats return the documented status.",
+    "EP"
+  ],
+  [
+    "UI regression",
+    "Check validation labels at normal zoom",
+    "Review fields with long labels and visible validation messages.",
+    "Labels stay associated with the correct fields and do not overlap.",
+    "Accessibility"
+  ],
+  [
+    "Payments",
+    "Enforce minimum investment",
+    "Compare one unit below, at and above the configured minimum.",
+    "Only amounts meeting the minimum can proceed and suggestions reflect the minimum.",
+    "BVA"
+  ]
+]
