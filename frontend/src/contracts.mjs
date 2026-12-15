@@ -515,8 +515,12 @@ export function collection(doc) {
 }
 
 export function toDraft(entry) {
-  if (!["GET", "POST"].includes(entry.method))
-    throw Error("Only GET and POST are available in the request builder.");
+  if (
+    !["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"].includes(
+      entry.method,
+    )
+  )
+    throw Error("This HTTP method is unavailable in the request builder.");
   if (unresolved(entry.url) || unresolved(JSON.stringify(entry.body || {})))
     throw Error("Resolve request variables before opening the builder.");
   const url = new URL(entry.url);
@@ -532,8 +536,8 @@ export function toDraft(entry) {
   const mode = entry.body?.mode;
   if (mode && !["raw", "formdata", "urlencoded"].includes(mode))
     throw Error("This body mode is only available for inspection.");
-  if (entry.method === "GET" && mode)
-    throw Error("A GET request with a body cannot be opened.");
+  if (!["POST", "PUT", "PATCH"].includes(entry.method) && mode)
+    throw Error("This request body cannot be opened with the selected method.");
   const fields = active(entry.body?.[mode]);
   const file = fields.filter(
     (r) => r.type === "file" || String(r.value).startsWith("@"),

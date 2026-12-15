@@ -1995,3 +1995,43 @@ summary:focus-visible {
     min-height: 120px;
   }
 }
+.requestTabs {
+  display: flex;
+  gap: 7px;
+  overflow: auto;
+  margin: 0 0 16px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 7px;
+}
+.requestTabs button {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #f7f9fb;
+  white-space: nowrap;
+  color: #415161;
+}
+.requestTabs button[aria-pressed="true"] {
+  background: #eaf2fc;
+  color: #1d5796;
+}
+.paramRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0;
+}
+.paramRow input:not([type="checkbox"]) {
+  min-width: 0;
+  flex: 1;
+}
+.paramRow button {
+  color: #ae3954;
+}
+@media (max-width: 620px) {
+  .paramRow {
+    flex-wrap: wrap;
+  }
+  .paramRow input:not([type="checkbox"]) {
+    flex: 1 1 44%;
+  }
+}

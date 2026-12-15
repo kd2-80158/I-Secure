@@ -1,3 +1,4 @@
+import { queryRows, editQuery, requestHeaders } from "./client_helpers.mjs";
 import TestLab from "./TestLab";
 import EnvironmentEditor from "./EnvironmentEditor";
 import { readEnvironment, resolveRequests } from "./environment.mjs";
@@ -22,6 +23,8 @@ const initial = {
   code: 200,
   sla: 1500,
   exact: false,
+  headers: [],
+  expectedHeaders: [],
 };
 const types = [
   "application/json",
@@ -42,6 +45,8 @@ export default function Workbench({ tab, switchTo, icon: I }) {
     [file, attach] = useState(null),
     [importing, toggle] = useState(false),
     [answer, change] = useState("Assertions");
+  const [drafts, setDrafts] = useState([initial]),
+    [activeDraft, setActiveDraft] = useState(0);
   const [entries, replace] = useState([]),
     [index, select] = useState(0);
   const [focusCheck, focus] = useState(null);
@@ -90,21 +95,25 @@ export default function Workbench({ tab, switchTo, icon: I }) {
     envDraft.current = !!entry.used?.length;
     if (!types.includes(draft.mime))
       throw Error("This media type is only available for inspection.");
-    set({
+    const opened = {
       ...initial,
       ...draft,
       expected: "",
       code: entry.rules?.status || 200,
-    });
+      headers: (entry.headers || [])
+        .filter((h) => !h.disabled)
+        .map((h) => ({ key: h.key, value: h.value || "", enabled: true })),
+    };
+    set(opened);
+    setDrafts((prev) => [...prev, opened]);
+    setActiveDraft(drafts.length);
     attach(null);
     show("Body");
     display(null);
     toggle(false);
     link(entry);
     switchTo(-1);
-    fail(
-      "Review the URL and body before sending. Custom headers and credentials are excluded.",
-    );
+    fail("Review the destination, body and headers before sending.");
   }
   const controller = useRef(null);
   const update = (patch) => {
@@ -112,7 +121,11 @@ export default function Workbench({ tab, switchTo, icon: I }) {
       ["method", "payload", "url", "mime"].some((k) => Object.hasOwn(patch, k))
     )
       link(null);
-    set({ ...d, ...patch });
+    const next = { ...d, ...patch };
+    set(next);
+    setDrafts((prev) =>
+      prev.map((item, i) => (i === activeDraft ? next : item)),
+    );
     fail("");
   };
   function load() {
@@ -129,11 +142,15 @@ export default function Workbench({ tab, switchTo, icon: I }) {
       envDraft.current = false;
       const draft = {},
         t = parse(curl, draft);
-      if (!["GET", "POST"].includes(t.method))
-        throw Error("Use a GET or POST request for this functional workspace.");
+      if (
+        !["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"].includes(
+          t.method,
+        )
+      )
+        throw Error("Unsupported HTTP method.");
       const mime = t.headers["content-type"] || "application/json";
       if (!types.includes(mime)) throw Error("Unsupported body format.");
-      set({
+      const opened = {
         ...initial,
         ...draft,
         method: t.method,
@@ -141,7 +158,14 @@ export default function Workbench({ tab, switchTo, icon: I }) {
         fileKey: draft.fileKey || "file",
         requiresFile: !!draft.fileKey,
         expected: "",
-      });
+        headers: (imported.headers || [])
+          .filter((h) => !h.disabled)
+          .map((h) => ({ key: h.key, value: h.value || "", enabled: true })),
+      };
+      set(opened);
+      setDrafts((prev) =>
+        prev.map((item, i) => (i === activeDraft ? opened : item)),
+      );
       link(imported);
       attach(null);
       paste("");
@@ -151,7 +175,7 @@ export default function Workbench({ tab, switchTo, icon: I }) {
       fail(
         Object.keys(t.headers).some((k) => k !== "content-type") ||
           t.auth !== "None"
-          ? "Imported method, URL and body. Custom headers and credentials were excluded."
+          ? "Imported method, URL, body and headers. Review them before sending."
           : "",
       );
     } catch (e) {
@@ -166,10 +190,21 @@ export default function Workbench({ tab, switchTo, icon: I }) {
     } catch {
       valid = false;
     }
+    const responseHeaderMap = Object.fromEntries(
+      Object.entries(headers).map(([k, v]) => [k.toLowerCase(), v]),
+    );
     const checks = [
       ["HTTP status " + d.code, code === Number(d.code)],
       ["Latency ≤ " + d.sla + " ms", ms <= Number(d.sla)],
     ];
+    for (const h of d.expectedHeaders || []) {
+      if (!h.key?.trim()) continue;
+      const actual = responseHeaderMap[h.key.toLowerCase()];
+      checks.push([
+        "Header " + h.key,
+        actual !== undefined && (h.value === "" || actual === h.value),
+      ]);
+    }
     if (d.expected.trim()) {
       const issues = valid
         ? await validate(JSON.parse(d.expected), data, d.exact).catch((e) => [
@@ -246,9 +281,8 @@ export default function Workbench({ tab, switchTo, icon: I }) {
         )
       )
         throw Error("Use an HTTPS test URL without credentials.");
-      let body,
-        headers = { Accept: "application/json" };
-      if (d.method === "POST") {
+      let body;
+      if (["POST", "PUT", "PATCH"].includes(d.method)) {
         if (d.mime === "multipart/form-data") {
           body = new FormData();
           for (const [k, v] of new URLSearchParams(d.payload))
@@ -262,9 +296,9 @@ export default function Workbench({ tab, switchTo, icon: I }) {
         } else {
           if (d.mime === "application/json" && d.payload) JSON.parse(d.payload);
           body = d.payload;
-          headers["Content-Type"] = d.mime;
         }
       }
+      const headers = requestHeaders(d.headers, d.mime, body !== undefined);
       controller.current = new AbortController();
       timer = setTimeout(() => controller.current.abort(), 30000);
       start = performance.now();
@@ -486,6 +520,42 @@ export default function Workbench({ tab, switchTo, icon: I }) {
         </article>
       ) : (
         <>
+          <div className="requestTabs">
+            {drafts.map((request, i) => (
+              <button
+                key={i}
+                aria-pressed={activeDraft === i}
+                onClick={() => {
+                  setActiveDraft(i);
+                  set(request);
+                  display(null);
+                }}
+              >
+                {request.method}{" "}
+                {request.url
+                  ? (() => {
+                      try {
+                        return new URL(request.url).pathname;
+                      } catch {
+                        return "Request " + (i + 1);
+                      }
+                    })()
+                  : "Untitled request"}
+              </button>
+            ))}
+            <button
+              onClick={() => {
+                const next = { ...initial, url: "", expected: "", headers: [] };
+                setDrafts((prev) => [...prev, next]);
+                setActiveDraft(drafts.length);
+                set(next);
+                display(null);
+                link(null);
+              }}
+            >
+              + New request
+            </button>
+          </div>
           <article className="composer">
             <div className="row">
               <b>Request builder</b>
@@ -493,6 +563,31 @@ export default function Workbench({ tab, switchTo, icon: I }) {
                 Import collection.json
               </button>
               <div className="grow" />
+              <button
+                className="link"
+                onClick={() => {
+                  try {
+                    const row = {
+                      name: d.method + " " + new URL(d.url).pathname,
+                      method: d.method,
+                      url: d.url,
+                      headers: d.headers,
+                      body: ["POST", "PUT", "PATCH"].includes(d.method)
+                        ? { mode: "raw", raw: d.payload }
+                        : undefined,
+                      rules: { status: Number(d.code) },
+                    };
+                    replace((prev) => [...prev, row]);
+                    select(entries.length);
+                    switchTo(4);
+                    fail("");
+                  } catch {
+                    fail("Enter an absolute URL before saving.");
+                  }
+                }}
+              >
+                Save to collection
+              </button>
               <button
                 className="link"
                 disabled={busy}
@@ -546,6 +641,11 @@ export default function Workbench({ tab, switchTo, icon: I }) {
                 >
                   <option>GET</option>
                   <option>POST</option>
+                  <option>PUT</option>
+                  <option>PATCH</option>
+                  <option>DELETE</option>
+                  <option>HEAD</option>
+                  <option>OPTIONS</option>
                 </select>
                 <input
                   placeholder="Enter your HTTPS API URL"
@@ -567,7 +667,8 @@ export default function Workbench({ tab, switchTo, icon: I }) {
             <div className="row">
               <small>
                 One browser request to the displayed URL. Use authorized test
-                data only. Cookies and credentials are excluded.{" "}
+                data only. Browser cookies are excluded. Review custom headers
+                before sending.{" "}
                 {localEngine &&
                   "JSON comparison runs on your local Java server."}
               </small>
@@ -593,7 +694,7 @@ export default function Workbench({ tab, switchTo, icon: I }) {
           <div className="workgrid">
             <article>
               <div className="tabrow">
-                {["Body", "Headers", "Assertions"].map((k) => (
+                {["Params", "Body", "Headers", "Assertions"].map((k) => (
                   <button
                     key={k}
                     aria-pressed={k === view}
@@ -604,25 +705,64 @@ export default function Workbench({ tab, switchTo, icon: I }) {
                 ))}
               </div>
               <fieldset disabled={busy}>
-                {view === "Body" ? (
-                  d.method === "GET" ? (
-                    <>
-                      <h3>Query parameters</h3>
-                      <p>
-                        Edit the query string in the URL. Parameters are decoded
-                        below.
-                      </p>
-                      <pre>
-                        {[
-                          ...new URLSearchParams(
-                            d.url.split("?").slice(1).join("?").split("#")[0],
-                          ),
-                        ]
-                          .map(([k, v]) => k + " = " + v)
-                          .join("\n") || "No query parameters"}
-                      </pre>
-                    </>
-                  ) : (
+                {view === "Params" ? (
+                  <>
+                    <h3>Query parameters</h3>
+                    <p>Add parameters here or edit the URL directly.</p>
+                    {queryRows(d.url).map((row, i) => (
+                      <div className="paramRow" key={i}>
+                        <input
+                          aria-label={"Query key " + i}
+                          value={row.key}
+                          onChange={(e) =>
+                            update({
+                              url: editQuery(d.url, i, {
+                                key: e.target.value,
+                              }),
+                            })
+                          }
+                        />
+                        <input
+                          aria-label={"Query value " + i}
+                          value={row.value}
+                          onChange={(e) =>
+                            update({
+                              url: editQuery(d.url, i, {
+                                value: e.target.value,
+                              }),
+                            })
+                          }
+                        />
+                        <button
+                          onClick={() =>
+                            update({ url: editQuery(d.url, i, null) })
+                          }
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    ))}
+                    <button
+                      onClick={() => {
+                        try {
+                          update({
+                            url: editQuery(d.url, queryRows(d.url).length, {
+                              key: "param",
+                              value: "",
+                            }),
+                          });
+                        } catch {
+                          fail(
+                            "Enter an absolute URL before adding query parameters.",
+                          );
+                        }
+                      }}
+                    >
+                      + Query parameter
+                    </button>
+                  </>
+                ) : view === "Body" ? (
+                  ["POST", "PUT", "PATCH"].includes(d.method) ? (
                     <>
                       <label>
                         Content type
@@ -656,18 +796,82 @@ export default function Workbench({ tab, switchTo, icon: I }) {
                         </>
                       )}
                     </>
+                  ) : (
+                    <p>
+                      This method has no request body. Add URL query values in
+                      Params.
+                    </p>
                   )
                 ) : view === "Headers" ? (
                   <>
                     <h3>Request headers</h3>
-                    <pre>
-                      Accept: application/json
-                      {d.method === "POST" ? "\nContent-Type: " + d.mime : ""}
-                    </pre>
                     <p>
-                      Choose the content type under Body. The browser supplies
-                      multipart boundaries.
+                      Headers are sent with the request. Values remain in this
+                      tab.
                     </p>
+                    {(d.headers || []).map((h, i) => (
+                      <div className="paramRow" key={i}>
+                        <input
+                          type="checkbox"
+                          aria-label={"Enable header " + i}
+                          checked={h.enabled !== false}
+                          onChange={(e) =>
+                            update({
+                              headers: d.headers.map((x, n) =>
+                                i === n
+                                  ? { ...x, enabled: e.target.checked }
+                                  : x,
+                              ),
+                            })
+                          }
+                        />
+                        <input
+                          aria-label={"Header name " + i}
+                          placeholder="Header name"
+                          value={h.key}
+                          onChange={(e) =>
+                            update({
+                              headers: d.headers.map((x, n) =>
+                                i === n ? { ...x, key: e.target.value } : x,
+                              ),
+                            })
+                          }
+                        />
+                        <input
+                          aria-label={"Header value " + i}
+                          placeholder="Value"
+                          value={h.value}
+                          onChange={(e) =>
+                            update({
+                              headers: d.headers.map((x, n) =>
+                                i === n ? { ...x, value: e.target.value } : x,
+                              ),
+                            })
+                          }
+                        />
+                        <button
+                          onClick={() =>
+                            update({
+                              headers: d.headers.filter((_, n) => n !== i),
+                            })
+                          }
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    ))}
+                    <button
+                      onClick={() =>
+                        update({
+                          headers: [
+                            ...(d.headers || []),
+                            { key: "", value: "", enabled: true },
+                          ],
+                        })
+                      }
+                    >
+                      + Header
+                    </button>
                   </>
                 ) : (
                   <>
@@ -675,6 +879,58 @@ export default function Workbench({ tab, switchTo, icon: I }) {
                       {input("code", "Expected HTTP status", "number")}
                       {input("sla", "SLA (ms)", "number")}
                     </div>
+                    <h3>Expected response headers</h3>
+                    {(d.expectedHeaders || []).map((h, i) => (
+                      <div className="paramRow" key={i}>
+                        <input
+                          aria-label={"Expected header " + i}
+                          placeholder="Header name"
+                          value={h.key}
+                          onChange={(e) =>
+                            update({
+                              expectedHeaders: d.expectedHeaders.map((x, n) =>
+                                i === n ? { ...x, key: e.target.value } : x,
+                              ),
+                            })
+                          }
+                        />
+                        <input
+                          aria-label={"Expected header value " + i}
+                          placeholder="Optional exact value"
+                          value={h.value}
+                          onChange={(e) =>
+                            update({
+                              expectedHeaders: d.expectedHeaders.map((x, n) =>
+                                i === n ? { ...x, value: e.target.value } : x,
+                              ),
+                            })
+                          }
+                        />
+                        <button
+                          onClick={() =>
+                            update({
+                              expectedHeaders: d.expectedHeaders.filter(
+                                (_, n) => n !== i,
+                              ),
+                            })
+                          }
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    ))}
+                    <button
+                      onClick={() =>
+                        update({
+                          expectedHeaders: [
+                            ...(d.expectedHeaders || []),
+                            { key: "", value: "" },
+                          ],
+                        })
+                      }
+                    >
+                      + Response header assertion
+                    </button>
                     <label>
                       Expected JSON example
                       <textarea
